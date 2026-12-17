@@ -1,0 +1,31 @@
+# Local Kiln / Golem workspace link
+.golem-published.json
+
+# Retail ROMs, disc images, and build artifacts (never commit)
+*.z64
+*.v64
+*.n64
+*.iso
+*.bin
+*.cue
+*.chd
+*.rom
+*.elf
+*.exe
+*.dll
+*.pdb
+*.obj
+*.o
+*.a
+*.lib
+*.pyc
+build/
+out/
+dist/
+recomp/
+recomp_src/
+userdata/
+roms/
+asm/
+dataset/
+baserom/

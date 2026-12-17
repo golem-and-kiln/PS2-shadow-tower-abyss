@@ -1,0 +1,5 @@
+# Expected SHA-1 digests for Shadow Tower Abyss (NTSC-J, SLPS-25217, T-En v1.0).
+# tools/extract_elf.py and tools/check.py check against these.
+283c43ed15120b1578869c536a1fa1ca05ca9732  SLPS_252.17
+fff4d9cf3f01d41d1fc15b42ce0ad69b2c2d506c  SYSTEM.CNF
+858f686eb3fbddb2bb19f1a09bb2ea97684fb2e4  sta.rom

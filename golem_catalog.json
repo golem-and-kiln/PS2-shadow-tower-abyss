@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "gameId": "ps2-shadow-tower-abyss",
+  "gameKey": "shadow-tower-abyss",
+  "displayTitle": "Shadow Tower Abyss",
+  "platform": "ps2",
+  "platformLabel": "PlayStation 2",
+  "releaseDate": "2003-10-23",
+  "releaseYear": "2003",
+  "developer": "FromSoftware",
+  "publisher": "FromSoftware",
+  "genre": "First-Person Action RPG",
+  "summary": "Shadow Tower Abyss is a 2003 first-person dark fantasy action RPG developed and published by FromSoftware for the PlayStation 2, featuring limb-dismemberment combat, firearms, and atmospheric dungeon exploration.",
+  "libretroSystem": "Sony_-_PlayStation_2",
+  "libretroName": "Shadow Tower - Abyss (Japan)"
+}

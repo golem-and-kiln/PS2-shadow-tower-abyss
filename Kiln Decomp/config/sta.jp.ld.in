@@ -1,0 +1,30 @@
+/* Linker script for SLPS_252.17 (Shadow Tower Abyss NTSC-J).
+ * Output-section addresses match the retail ELF's merged PROGBITS layout.
+ * tools/gen_ninja.py expands each @INPUTS:<section>@ into build/sta.ld. */
+ENTRY(_start)
+SECTIONS
+{
+    _gp = 0x00209B70;
+    /* crt0's _start hands _stack, _stack_size, and SetupHeap args to the EE kernel. */
+    _stack = 0x01F00000;
+    _stack_size = 0x00100000;
+    _heap_size = -1;
+
+    .text    0x00100000 : {
+        @INPUTS:text@
+    }
+    .data    0x001EF780 : {
+        @INPUTS:data@
+    }
+    .vudata  0x001F4B80 : { *(.vudata) }
+    .rodata  0x001F8880 : {
+        @INPUTS:rodata@
+    }
+    .sdata   0x00201B80 : { *(.sdata) }
+    _fbss = 0x00201E80;
+    .sbss    0x00201E80 (NOLOAD) : { *(.sbss) *(.scommon) }
+    .bss     0x00209B80 (NOLOAD) : { *(.bss) *(COMMON) }
+    _end = 0x004BE180;
+
+    /DISCARD/ : { *(.mdebug) *(.pdr) *(.comment) *(.gnu.attributes) *(.MIPS.abiflags) }
+}

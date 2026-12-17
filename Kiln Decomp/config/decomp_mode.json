@@ -1,0 +1,10 @@
+{
+  "mode": "semantic",
+  "platform": "ps2",
+  "game": "Shadow Tower Abyss",
+  "binary_id": "SLPS_252.17",
+  "verify_label": "Semantic C99 + Oracle",
+  "compiler": "clang -std=gnu99",
+  "sdk_policy": "quarantined",
+  "port_repo": "../abyss"
+}

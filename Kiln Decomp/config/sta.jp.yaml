@@ -1,0 +1,59 @@
+# splat configuration: Shadow Tower Abyss, NTSC-J (SLPS-25217 / T-En v1.0)
+#
+# Target binary was compiled with Metrowerks CodeWarrior (MW MIPS C Compiler 2.4.1.01)
+# + Sony SDK 2.5.0 (IOPRP250.IMG) and stripped into a single merged RWX PROGBITS load
+# segment (0x00100000..0x00201E80 file-backed, BSS to 0x004BE180).
+#
+# Splits baserom/jp/sta.rom (ROM offset 0 is VMA 0x00100000) into assembly and data.
+# This is a template: tools/carve.py writes build/sta.jp.yaml between the markers.
+
+name: sta
+sha1: 858f686eb3fbddb2bb19f1a09bb2ea97684fb2e4
+options:
+  basename: sta
+  target_path: baserom/jp/sta.rom
+  elf_path: build/sta.elf
+  base_path: ..
+  platform: ps2
+  compiler: MWCCPS2
+
+  # _gp from the ELF's .reginfo (ri_gp_value = .sdata start + 0x7FF0).
+  gp_value: 0x00209B70
+  ld_gp_expression: "0x00209B70"
+
+  asm_path: asm
+  src_path: src
+  build_path: build
+  ld_script_path: build/splat.ld
+
+  symbol_addrs_path:
+    - config/symbol_addrs.txt
+    - build/symbol_addrs.carve.txt
+  undefined_funcs_auto_path: config/undefined_funcs_auto.txt
+  undefined_syms_auto_path: config/undefined_syms_auto.txt
+
+  find_file_boundaries: False
+  disassemble_all: True
+  disasm_unknown: True
+  create_c_files: False
+  hasm_in_src_path: True
+  migrate_rodata_to_functions: False
+
+  use_gp_rel_macro_nonmatching: True
+  generate_asm_macros_files: False
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  mips_abi_gpr: numeric
+  mips_abi_float_regs: numeric
+  section_order: [".text", ".data", ".vudata", ".rodata", ".sdata", ".sbss", ".bss"]
+
+segments:
+  - name: main
+    type: code
+    start: 0x000000
+    vram: 0x00100000
+    bss_size: 0x2BC300   # .sbss/.bss: 0x00201E80 .. 0x004BE180
+    subsegments:
+      # --- tools/carve.py: generated from here ---
+      # --- tools/carve.py: generated up to here ---
+  - [0x101E80]
