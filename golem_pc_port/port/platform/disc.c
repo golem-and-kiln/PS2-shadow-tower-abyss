@@ -568,7 +568,7 @@ void port_disc_open(const char *path) {
     struct stat info;
 
     if (path == NULL) {
-        PORT_FATAL("no disc: give the game's disc image (.chd/.iso) or extracted disc with --disc (or STA_DISC)");
+        PORT_FATAL("no disc: drop your .chd/.iso into 'drop rom here', pass --disc <path> (or STA_DISC), or launch via Golem");
     }
     if (stat(path, &info) != 0) {
         PORT_FATAL("the disc %s does not exist", path);

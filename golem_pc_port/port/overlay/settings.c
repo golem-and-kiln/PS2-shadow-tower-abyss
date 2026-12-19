@@ -48,6 +48,7 @@
 #include <direct.h>
 #include <windows.h>
 #else
+#include <dirent.h>
 #include <limits.h>
 #include <unistd.h>
 #endif
@@ -282,10 +283,150 @@ const char *port_data_dir(void) {
     return path;
 }
 
+static int ascii_tolower(int c) {
+    return (c >= 'A' && c <= 'Z') ? (c - 'A' + 'a') : c;
+}
+
+static int ends_with_ci(const char *s, const char *suffix) {
+    size_t slen = strlen(s);
+    size_t xlen = strlen(suffix);
+    size_t i;
+
+    if (slen < xlen) {
+        return 0;
+    }
+    for (i = 0; i < xlen; i++) {
+        if (ascii_tolower((unsigned char)s[slen - xlen + i]) != ascii_tolower((unsigned char)suffix[i])) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int cmp_name_ci(const char *a, const char *b) {
+    const char *pa = a;
+    const char *pb = b;
+
+    while (*pa != 0 && *pb != 0) {
+        int ca = ascii_tolower((unsigned char)*pa);
+        int cb = ascii_tolower((unsigned char)*pb);
+        if (ca != cb) {
+            return ca - cb;
+        }
+        pa++;
+        pb++;
+    }
+    if (*pa != *pb) {
+        return (unsigned char)*pa - (unsigned char)*pb;
+    }
+    return strcmp(a, b);
+}
+
+static int scan_drop_rom_dir(const char *drop_dir, char *out, size_t out_size) {
+    char best_image[512];
+    char best_dir[512];
+    char candidate[2048];
+    const char *chosen;
+
+    if (!dir_exists(drop_dir)) {
+        return 0;
+    }
+    best_image[0] = 0;
+    best_dir[0] = 0;
+#ifdef _WIN32
+    {
+        char pattern[1536];
+        WIN32_FIND_DATAA ffd;
+        HANDLE h;
+
+        snprintf(pattern, sizeof(pattern), "%s\\*", drop_dir);
+        h = FindFirstFileA(pattern, &ffd);
+        if (h == INVALID_HANDLE_VALUE) {
+            return 0;
+        }
+        do {
+            const char *name = ffd.cFileName;
+            if (name[0] == '.') {
+                continue;
+            }
+            if ((ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+                char syscnf[2048];
+                snprintf(syscnf, sizeof(syscnf), "%s\\%s\\SYSTEM.CNF", drop_dir, name);
+                if (path_exists(syscnf)) {
+                    if (best_dir[0] == 0 || cmp_name_ci(name, best_dir) < 0) {
+                        snprintf(best_dir, sizeof(best_dir), "%s", name);
+                    }
+                }
+            } else if (ends_with_ci(name, ".chd") || ends_with_ci(name, ".iso")) {
+                if (best_image[0] == 0 || cmp_name_ci(name, best_image) < 0) {
+                    snprintf(best_image, sizeof(best_image), "%s", name);
+                }
+            }
+        } while (FindNextFileA(h, &ffd));
+        FindClose(h);
+    }
+#else
+    {
+        DIR *d = opendir(drop_dir);
+        struct dirent *ent;
+
+        if (d == NULL) {
+            return 0;
+        }
+        while ((ent = readdir(d)) != NULL) {
+            const char *name = ent->d_name;
+            char entry_path[1536];
+
+            if (name[0] == '.') {
+                continue;
+            }
+            snprintf(entry_path, sizeof(entry_path), "%s/%s", drop_dir, name);
+            if (dir_exists(entry_path)) {
+                char syscnf[2048];
+                char syscnf_lo[2048];
+                snprintf(syscnf, sizeof(syscnf), "%s/SYSTEM.CNF", entry_path);
+                snprintf(syscnf_lo, sizeof(syscnf_lo), "%s/system.cnf", entry_path);
+                if (path_exists(syscnf) || path_exists(syscnf_lo)) {
+                    if (best_dir[0] == 0 || cmp_name_ci(name, best_dir) < 0) {
+                        snprintf(best_dir, sizeof(best_dir), "%s", name);
+                    }
+                }
+            } else if (ends_with_ci(name, ".chd") || ends_with_ci(name, ".iso")) {
+                if (best_image[0] == 0 || cmp_name_ci(name, best_image) < 0) {
+                    snprintf(best_image, sizeof(best_image), "%s", name);
+                }
+            }
+        }
+        closedir(d);
+    }
+#endif
+    chosen = best_image[0] != 0 ? best_image : (best_dir[0] != 0 ? best_dir : NULL);
+    if (chosen == NULL) {
+        return 0;
+    }
+    join_path2(candidate, sizeof(candidate), drop_dir, chosen);
+#ifdef _WIN32
+    if (_fullpath(out, candidate, out_size) != NULL) {
+        return 1;
+    }
+#else
+    if (realpath(candidate, out) != NULL) {
+        return 1;
+    }
+#endif
+    snprintf(out, out_size, "%s", candidate);
+    return 1;
+}
+
 const char *port_default_disc_path(void) {
     static char found[2048];
     const char *exe = port_exe_dir();
     char candidate[2048];
+    static const char *const drop_dirs[] = {
+        "%s/drop rom here",
+        "%s/../drop rom here",
+        "%s/../../drop rom here",
+    };
     const char *rel_candidates[] = {
         "%s/Shadow Tower Abyss.chd",
         "%s/Shadow Tower Abyss.iso",
@@ -307,6 +448,14 @@ const char *port_default_disc_path(void) {
         "%s/../../../ISO/Shadow Tower Abyss.iso",
     };
     size_t i;
+
+    for (i = 0; i < sizeof(drop_dirs) / sizeof(drop_dirs[0]); i++) {
+        char drop_dir[1088];
+        snprintf(drop_dir, sizeof(drop_dir), drop_dirs[i], exe);
+        if (scan_drop_rom_dir(drop_dir, found, sizeof(found))) {
+            return found;
+        }
+    }
 
     for (i = 0; i < sizeof(rel_candidates) / sizeof(rel_candidates[0]); i++) {
         snprintf(candidate, sizeof(candidate), rel_candidates[i], exe);

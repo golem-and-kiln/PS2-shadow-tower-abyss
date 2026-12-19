@@ -762,7 +762,7 @@ static void parse_options(int argc, char **argv) {
         port_options.disc = port_default_disc_path();
     }
     if (port_options.disc == NULL) {
-        fprintf(stderr, "ShadowTowerAbyssPort needs your own Shadow Tower Abyss disc: --disc <image.chd/.iso or folder> (or STA_DISC)\n");
+        fprintf(stderr, "ShadowTowerAbyssPort needs your own Shadow Tower Abyss disc: drop your .chd/.iso into 'drop rom here', pass --disc <image.chd/.iso or folder> (or STA_DISC), or launch via Golem\n");
         usage(argv[0]);
     }
 }
