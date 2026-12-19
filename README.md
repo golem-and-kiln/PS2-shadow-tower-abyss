@@ -1,6 +1,5 @@
 <div align="center">
   <h1>Shadow Tower Abyss (PS2)</h1>
-  <h3>Kiln Decomp &amp; Golem PC Port</h3>
   <p>
     <img src=".github/badges/badge-decomp.svg" alt="Decomp Status" />
     <img src=".github/badges/badge-pc-port.svg" alt="PC Port Status" />
