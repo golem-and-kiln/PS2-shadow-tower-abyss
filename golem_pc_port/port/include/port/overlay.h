@@ -65,6 +65,9 @@ void port_overlay_open_bug_report(void);
 void port_overlay_note_mouse_activity(void);
 /* (port/sdk/libpad.c) on window close (SDL_QUIT): returns 1 if deferring exit to prompt report export */
 int port_overlay_handle_quit(void);
+/* (port/sdk/controls.c) emulator gamepad chord helpers (Select+Start, Select+R3) */
+void port_overlay_toggle(void);
+void port_overlay_toggle_fast_forward(void);
 #else
 static inline void port_overlay_vblank(void) {
 }
@@ -89,6 +92,10 @@ static inline void port_overlay_note_mouse_activity(void) {
 }
 static inline int port_overlay_handle_quit(void) {
     return 0;
+}
+static inline void port_overlay_toggle(void) {
+}
+static inline void port_overlay_toggle_fast_forward(void) {
 }
 #endif
 

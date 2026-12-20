@@ -127,7 +127,7 @@ void toggle_fast_forward() {
     bool on = !port_fast_forward();
     port_set_fast_forward(on ? 1 : 0);
     if (on)
-        std::snprintf(ff_toast_buf, sizeof(ff_toast_buf), "Fast-forward %.1fx ON (F8)",
+        std::snprintf(ff_toast_buf, sizeof(ff_toast_buf), "Fast-forward %.1fx ON (F8 / Select+R3)",
                       port_fast_forward_target_speed());
     else
         std::snprintf(ff_toast_buf, sizeof(ff_toast_buf), "Fast-forward OFF");
@@ -2011,11 +2011,13 @@ void sync_golem_overlay_state() {
         key_name(ACTION_QUICK_LOAD, k_load, sizeof(k_load));
         key_name(ACTION_SHOW_FPS, k_fps, sizeof(k_fps));
         key_name(ACTION_BUG_REPORT, k_bug, sizeof(k_bug));
+        (void)k_save;
+        (void)k_load;
         g_state.hotkeys.entries = {
-            {"overlay",    "Settings Menu",     "Toggle F1 settings overlay",        "F1",      "F1",      false},
-            {"quicksave",  "Quick Save",        "Save state into active slot",       k_save,    "F5",      false},
-            {"fastfwd",    "Fast-Forward",      "Toggle EE/SPU2 speed-up",           "F8",      "F8",      false},
-            {"quickload",  "Quick Load",        "Load state from active slot",       k_load,    "F9",      false},
+            {"overlay",    "Settings Menu",     "Toggle F1 settings overlay",        "F1 / Select+Start", "F1 / Select+Start", false},
+            {"quicksave",  "Quick Save",        "Save state into active slot",       "F5 / Select+R1",    "F5 / Select+R1",    false},
+            {"fastfwd",    "Fast-Forward",      "Toggle EE/SPU2 speed-up",           "F8 / Select+R3",    "F8 / Select+R3",    false},
+            {"quickload",  "Quick Load",        "Load state from active slot",       "F9 / Select+L1",    "F9 / Select+L1",    false},
             {"showfps",    "FPS Counter",       "Toggle top-right FPS readout",      k_fps,     k_fps,     false},
             {"fullscreen", "Toggle Fullscreen", "Switch Windowed / Fullscreen",      "F11",     "F11",     false},
             {"profiler",   "Frame Profiler",    "Toggle live EE/GS/VU1 profiler",    "Shift+P", "Shift+P", false},
@@ -2675,6 +2677,18 @@ extern "C" void port_overlay_init(void *sdl_window, void *sdl_renderer) {
 extern "C" void port_overlay_note_mouse_activity(void) {
     has_mouse_activity = true;
     last_mouse_activity_ticks = SDL_GetTicks();
+}
+
+extern "C" void port_overlay_toggle(void) {
+    if (!ready || bug_report_open)
+        return;
+    set_open(!overlay_open);
+}
+
+extern "C" void port_overlay_toggle_fast_forward(void) {
+    if (!ready || bug_report_open)
+        return;
+    toggle_fast_forward();
 }
 
 extern "C" int port_overlay_event(const void *sdl_event) {

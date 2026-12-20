@@ -125,6 +125,22 @@ static struct {
     uint64_t menu_mouse_moved_id;
     uint64_t menu_mouse_left_id;
     uint64_t menu_mouse_right_id;
+    int chord_prev_start;
+    int chord_prev_r3;
+    int chord_prev_r1;
+    int chord_prev_l1;
+    int chord_sup_back;
+    int chord_sup_start;
+    int chord_sup_r3;
+    int chord_sup_r1;
+    int chord_sup_l1;
+    int chord_pending_back;
+    uint32_t chord_back_since_ms;
+    uint32_t chord_back_tap_until_ms;
+    uint32_t chord_last_menu_ms;
+    uint32_t chord_last_ff_ms;
+    uint32_t chord_last_save_ms;
+    uint32_t chord_last_load_ms;
 } pc;
 
 /* ---- The actions ------------------------------------------------------------------------------ */
@@ -1737,7 +1753,25 @@ static int binding_down(int binding, const Uint8 *keys, unsigned int mouse, SDL_
     case BINDING_MOUSE:
         return (mouse >> code & 1u) != 0;
     case BINDING_PAD:
-        return controller != NULL && SDL_GameControllerGetButton(controller, (SDL_GameControllerButton)code);
+        if (controller == NULL) {
+            return 0;
+        }
+        if (code == SDL_CONTROLLER_BUTTON_BACK && (pc.chord_sup_back || pc.chord_pending_back)) {
+            return 0;
+        }
+        if (code == SDL_CONTROLLER_BUTTON_START && pc.chord_sup_start) {
+            return 0;
+        }
+        if (code == SDL_CONTROLLER_BUTTON_RIGHTSTICK && pc.chord_sup_r3) {
+            return 0;
+        }
+        if (code == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER && pc.chord_sup_r1) {
+            return 0;
+        }
+        if (code == SDL_CONTROLLER_BUTTON_LEFTSHOULDER && pc.chord_sup_l1) {
+            return 0;
+        }
+        return SDL_GameControllerGetButton(controller, (SDL_GameControllerButton)code);
     case BINDING_TRIGGER:
         return controller != NULL && SDL_GameControllerGetAxis(controller, (SDL_GameControllerAxis)code) > TRIGGER_DOWN;
     default:
@@ -1954,6 +1988,108 @@ static void update_menu_mouse(int active, unsigned int swallowed_mask) {
 }
 
 /* Once a vblank: the keyboard, mouse and controller into libpad's buttons and the sticks' keys */
+static void step_pad_emulator_chords(SDL_GameController *controller, uint32_t now, int overlay_blocked) {
+    int raw_back, raw_start, raw_r3, raw_r1, raw_l1;
+    if (controller == NULL || port_options.input != NULL || port_options.record_input != NULL ||
+        port_controls_listening(NULL, NULL)) {
+        pc.chord_prev_start = pc.chord_prev_r3 = pc.chord_prev_r1 = pc.chord_prev_l1 = 0;
+        pc.chord_pending_back = 0;
+        pc.chord_back_tap_until_ms = 0;
+        return;
+    }
+    raw_back  = SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_BACK) != 0;
+    raw_start = SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_START) != 0;
+    raw_r3    = SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_RIGHTSTICK) != 0;
+    raw_r1    = SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) != 0;
+    raw_l1    = SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_LEFTSHOULDER) != 0;
+
+    if (!raw_back)  { pc.chord_sup_back = 0; }
+    if (!raw_start) { pc.chord_sup_start = 0; }
+    if (!raw_r3)    { pc.chord_sup_r3 = 0; }
+    if (!raw_r1)    { pc.chord_sup_r1 = 0; }
+    if (!raw_l1)    { pc.chord_sup_l1 = 0; }
+
+    /* Select + Start toggles the F1 overlay (both open and close) */
+    if (raw_back && raw_start && (!pc.chord_sup_back || !pc.chord_sup_start) &&
+        (!pc.chord_prev_start || !pc.chord_sup_back)) {
+        pc.chord_sup_back = 1;
+        pc.chord_sup_start = 1;
+        pc.chord_pending_back = 0;
+        pc.chord_back_tap_until_ms = 0;
+        if ((now - pc.chord_last_menu_ms) >= 400u) {
+            pc.chord_last_menu_ms = now;
+            fprintf(stderr, "[QuickMenu] Select+Start chord triggered\n");
+            port_overlay_toggle();
+        }
+    } else if (!overlay_blocked && raw_back) {
+        if (raw_r3 && !pc.chord_prev_r3) {
+            pc.chord_sup_back = 1;
+            pc.chord_sup_r3 = 1;
+            pc.chord_pending_back = 0;
+            pc.chord_back_tap_until_ms = 0;
+            if ((now - pc.chord_last_ff_ms) >= 250u) {
+                pc.chord_last_ff_ms = now;
+                fprintf(stderr, "[Hotkeys] Select+R3 chord triggered (Fast Forward)\n");
+                port_overlay_toggle_fast_forward();
+            }
+        }
+        if (raw_r1 && !pc.chord_prev_r1) {
+            pc.chord_sup_back = 1;
+            pc.chord_sup_r1 = 1;
+            pc.chord_pending_back = 0;
+            pc.chord_back_tap_until_ms = 0;
+            if ((now - pc.chord_last_save_ms) >= 350u) {
+                pc.chord_last_save_ms = now;
+                fprintf(stderr, "[Hotkeys] Select+R1 chord triggered (Save State)\n");
+                port_state_request_save(0);
+                port_overlay_notify_state();
+            }
+        }
+        if (raw_l1 && !pc.chord_prev_l1) {
+            pc.chord_sup_back = 1;
+            pc.chord_sup_l1 = 1;
+            pc.chord_pending_back = 0;
+            pc.chord_back_tap_until_ms = 0;
+            if ((now - pc.chord_last_load_ms) >= 350u) {
+                pc.chord_last_load_ms = now;
+                fprintf(stderr, "[Hotkeys] Select+L1 chord triggered (Load State)\n");
+                port_state_request_load(0);
+                port_overlay_notify_state();
+            }
+        }
+    }
+
+    /* Brief 110ms deferral on standalone Select so chords don't trigger in-game Select */
+    if (!overlay_blocked && !pc.chord_sup_back) {
+        if (raw_back) {
+            if (!pc.chord_pending_back) {
+                if (pc.chord_back_since_ms == 0u) {
+                    pc.chord_pending_back = 1;
+                    pc.chord_back_since_ms = now;
+                }
+            } else if ((now - pc.chord_back_since_ms) >= 110u) {
+                pc.chord_pending_back = 0;
+            }
+        } else {
+            if (pc.chord_pending_back) {
+                pc.chord_pending_back = 0;
+                pc.chord_back_tap_until_ms = now + 75u;
+            }
+            pc.chord_back_since_ms = 0u;
+        }
+    } else {
+        if (!raw_back) {
+            pc.chord_pending_back = 0;
+            pc.chord_back_since_ms = 0u;
+        }
+    }
+
+    pc.chord_prev_start = raw_start;
+    pc.chord_prev_r3 = raw_r3;
+    pc.chord_prev_r1 = raw_r1;
+    pc.chord_prev_l1 = raw_l1;
+}
+
 void port_controls_read(unsigned int *buttons, int axis[4], void *sdl_controller) {
     SDL_GameController *controller = sdl_controller;
     const Uint8 *keys = SDL_GetKeyboardState(NULL);
@@ -1978,6 +2114,7 @@ void port_controls_read(unsigned int *buttons, int axis[4], void *sdl_controller
     int bit;
 
     update_detected_pad(controller);
+    step_pad_emulator_chords(controller, now, pc.blocked);
     if (controller != NULL && port_options.input == NULL && port_options.record_input == NULL && !pc.blocked &&
         controller_wants_switch(controller)) {
         switch_active_device(PORT_INPUT_DEVICE_CONTROLLER);
@@ -2084,6 +2221,12 @@ void port_controls_read(unsigned int *buttons, int axis[4], void *sdl_controller
                 }
             }
         }
+    }
+    if (!pc.chord_sup_back && pc.chord_back_tap_until_ms != 0u &&
+        (int32_t)(pc.chord_back_tap_until_ms - now) > 0) {
+        held_pad |= (uint64_t)1 << ACTION_SELECT;
+    } else if (pc.chord_back_tap_until_ms != 0u && (int32_t)(pc.chord_back_tap_until_ms - now) <= 0) {
+        pc.chord_back_tap_until_ms = 0u;
     }
     held = held_keys | held_pad;
     if (pc.unblocked) {
