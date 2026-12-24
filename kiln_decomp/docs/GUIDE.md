@@ -4,9 +4,9 @@ A plain-English map of the **Shadow Tower Abyss** semantic C99 codebase for rese
 
 ## Quick Stats
 
-- **Source Units:** `96` C99 files (`80,994` lines, `0` readability lint findings)
-- **Functions & Symbols:** `2,251` lifted functions / `3,085` named symbols
-- **Recovered Types:** `746` structs, `4,796` named fields, `1,213` named globals
+- 96 files totaling 80,990 lines of code
+- 2,251 functions with 3,085 symbols named
+- 746 structs, 4,796 fields, 1,213 globals
 
 ## Where to Find Things (`src/game/`)
 

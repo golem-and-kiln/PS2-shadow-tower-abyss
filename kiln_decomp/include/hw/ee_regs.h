@@ -102,4 +102,13 @@
 #define EE_GS_CSR           (*(volatile u64 *)0x12001000u)
 #define EE_GS_IMR           (*(volatile u64 *)0x12001010u)
 
+
+static inline void ee_hw_memory_sync(void) {
+#if defined(__mips__)
+    __asm__ volatile("sync" ::: "memory");
+#else
+    __atomic_signal_fence(__ATOMIC_SEQ_CST);
+#endif
+}
+
 #endif /* HW_EE_REGS_H */

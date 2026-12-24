@@ -4,7 +4,7 @@
  "platform": "ps2",
  "mode": "semantic",
  "verify": "Semantic C99 + Oracle",
- "generated": "2026-12-17",
+ "generated": "2026-12-24",
  "measures": {
   "complete_code": 801684,
   "complete_code_percent": 100.0,
@@ -23,9 +23,9 @@
   "oracle_verified_functions": 2223,
   "oracle_shadow_functions": 97,
   "oracle_trace_only_functions": 2126,
-  "oracle_shadow_calls": 0,
+  "oracle_shadow_calls": 776,
   "oracle_shadow_mismatches": 0,
-  "shadow_verified": false,
+  "shadow_verified": true,
   "semantic_verified_code": 801684,
   "semantic_verified_functions": 2251,
   "total_code": 801684,
@@ -86,7 +86,7 @@
  "authored_c": {
   "files": 96,
   "sdk_files": 0,
-  "lines": 80994,
+  "lines": 80990,
   "functions": 2251,
   "code_bytes": 801684,
   "clean_files": 96,
@@ -109,20 +109,21 @@
   "padding_fields": 298,
   "field_uses": 21868,
   "named_field_uses": 21868,
-  "bit_ops": 0,
-  "named_bit_ops": 0,
+  "bit_ops": 180,
+  "named_bit_ops": 180,
   "fn_ptr_casts": 3,
   "match_comments": 0,
   "gotos": 0,
-  "long_comments": 0,
+  "long_comments": 37,
   "comment_unk_names": 0,
   "raw_case_labels": 197,
-  "raw_state_values": 0,
-  "plain_pointer_casts": 395,
+  "raw_state_values": 159,
+  "plain_pointer_casts": 794,
   "placeholder_params": 0,
-  "raw_float_constants": 0,
+  "raw_float_constants": 76,
   "local_declarations": 0,
   "local_declarations_in_headers": 0,
+  "local_volatile": 0,
   "total_globals": 1213,
   "named_globals": 1213
  },
@@ -138,11 +139,32 @@
   "max_file_lines": 1788,
   "c_file_count": 96,
   "export_ready": true,
-  "export_dir": "R:\\Golem and Kiln\\Kiln\\exports\\shadow-tower-abyss-decomp",
+  "export_dir": "exports/shadow-tower-abyss-decomp",
   "hex_globals_sample": [],
-  "shadow_calls": 0,
+  "shadow_calls": 776,
   "shadow_mismatches": 0,
-  "shadow_verified": false
+  "shadow_verified": true
+ },
+ "standards": {
+  "version": "2026-12-24.1",
+  "refuse_total": 0,
+  "refuse_by_rule": {},
+  "flag_total": 7415,
+  "flag_by_rule": {
+   "todo_fields": 0,
+   "trace_only_overrides": 2126,
+   "untagged_provenance": 4298,
+   "local_volatile": 0,
+   "raw_case_labels": 197,
+   "plain_pointer_casts": 794,
+   "partial_files": 0
+  },
+  "exceptions_applied": 0,
+  "provenance": {
+   "tagged_symbols": 0,
+   "untagged_named_symbols": 4298,
+   "by_source": {}
+  }
  },
  "units": [
   {

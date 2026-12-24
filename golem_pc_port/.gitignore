@@ -41,9 +41,12 @@ __pycache__/
 *.swp
 .splache
 
-# --- PC port build output & runtime state ---
+# --- PC port build output ---
 out/
+
+# --- tools/patches.py working copy ---
 work/
-data/
-userdata/
-decomp/
+
+# --- Read-only decomp checkout & portable runtime userdata ---
+/decomp/
+/userdata/

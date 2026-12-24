@@ -12,5 +12,7 @@
   "genre": "First-Person Action RPG",
   "summary": "Shadow Tower Abyss is a 2003 first-person dark fantasy action RPG developed and published by FromSoftware for the PlayStation 2, featuring limb-dismemberment combat, firearms, and atmospheric dungeon exploration.",
   "libretroSystem": "Sony_-_PlayStation_2",
-  "libretroName": "Shadow Tower - Abyss (Japan)"
+  "libretroName": "Shadow Tower - Abyss (Japan)",
+  "isPlayable": false,
+  "isFinished": false
 }

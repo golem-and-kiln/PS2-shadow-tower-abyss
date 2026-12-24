@@ -33,11 +33,7 @@ static u32 SaveMovie_ToPhysAddr(const void *base_ptr) {
 }
 
 static void SaveMovie_MemorySync(void) {
-#if defined(__mips__)
-    __asm__ volatile("sync" ::: "memory");
-#else
-    __asm__ volatile("" ::: "memory");
-#endif
+    ee_hw_memory_sync();
 }
 
 static s32 SaveMovie_DivFloorPow2(s32 value, s32 shift) {
